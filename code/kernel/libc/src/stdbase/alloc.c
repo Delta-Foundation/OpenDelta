@@ -1,13 +1,9 @@
 /* Headers from dltlibc */
 #include "../../include/stdbase.h"
 #include "../../include/types.h"
-#include "../../include/string.h"
-#include "../../include/ctype.h"
-#include "../../include/stdarg.h"
 
 /* Headers from kernel */
-#include "../../../fs/headers/fs.h"
-#include "../../../kernel-lib/system.h"
+#include "../../../mem/header/memory.h"
 
 static Header base;
 static Header * freep = NULL;
