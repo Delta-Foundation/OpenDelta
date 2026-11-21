@@ -77,28 +77,28 @@ void kmain(void)
     early_kprint("OS: OpenDelta v0.2-a (Via)\n", CYAN);
     early_kprint("Kernel: dltkernel v0.1.0-a\n", CYAN);
 
-    early_kprint("[INFO]: Initializing HAL(GDT, IDT, ISR, IRQ)...   ", WHITE);
+    early_kprint("[INFO]: Initializing HAL(GDT, IDT, ISR, IRQ)...   \n", WHITE);
     hal_init();
     early_kprint("[OK]\n", GREEN);
 
-    early_kprint("[INFO]: Setting up memory management and shared memory...     ", WHITE);
+    early_kprint("[INFO]: Setting up memory management and shared memory...     \n", WHITE);
     // pagging_install(DEF_MEM_LOWER + DEF_MEM_UPPER);
     heap_install();
     shm_install();
     early_kprint("[OK]\n", GREEN);
 
-    early_kprint("[INFO]: Installing syscalls...    ", WHITE);
+    early_kprint("[INFO]: Installing syscalls...    \n", WHITE);
     syscall_install();
     //tasking_install();
     early_kprint("[OK]\n", GREEN);
 
-    early_kprint("[INFO]: Initializing FPU...   ", WHITE);
+    early_kprint("[INFO]: Initializing FPU...   \n", WHITE);
     fpu_install();
     early_kprint("[OK]\n", GREEN);
 
-    early_kprint("[INFO]: Mounting FAT32...    ", WHITE);
+    early_kprint("[INFO]: Mounting FAT32...    \n", WHITE);
     if (fat_mount(boot_drive)) {
-        early_kprint("[OK] ", GREEN);
+        early_kprint("[OK] \n", GREEN);
         early_kprint(fat_volume_label(), LGRAY);
         early_kprint("\n", WHITE);
     }
@@ -106,18 +106,18 @@ void kmain(void)
         early_kprint("[FAIL]\n", RED);
     }
 
-    early_kprint("[INFO]: Installing device drivers...    ", WHITE);
+    early_kprint("[INFO]: Installing device drivers...    \n", WHITE);
     //mouse_install();
     keyboard_install();
     early_kprint("[OK]\n", GREEN);
 
-    early_kprint("[INFO]: Enabling interrupts...    ", WHITE);
+    early_kprint("[INFO]: Enabling interrupts...    \n", WHITE);
     outb(0x21, 0xF9);
     outb(0xA1, 0xFF);
     __asm__ volatile ( "sti" );
     early_kprint("[OK]\n", GREEN);
 
-    early_kprint("[INFO]: Starting cinit... ", WHITE);
+    early_kprint("[INFO]: Starting cinit... \n", WHITE);
     cinit_main();
     early_kprint("[OK]\n", GREEN);
 
