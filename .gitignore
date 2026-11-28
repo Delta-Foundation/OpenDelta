@@ -1,3 +1,8 @@
+# Directory for kernel object files and binaries
+img/
+obj/
+bin/
+
 # Prerequisites
 *.d
 
