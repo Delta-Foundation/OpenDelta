@@ -187,6 +187,6 @@ run: img/open-delta.img
 # | Removing binary files |
 # =========================
 clean:
-	~/OpenDelta/scripts/kern/sh/clean.sh
+	../../scripts/kern/sh/clean.sh
 
 .PHONY: $(BOOT) $(KERNEL_BIN) $(img) run clean

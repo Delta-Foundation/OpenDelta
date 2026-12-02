@@ -1,8 +1,6 @@
 #!/usr/bin/bash
 
-cd ~/OpenDelta/code/kernel/
-
-source ~/OpenDelta/scripts/kern/sh/binaries.sh
+source ../../scripts/kern/sh/binaries.sh
 
 function clean {
     echo "clean .obj binaries"

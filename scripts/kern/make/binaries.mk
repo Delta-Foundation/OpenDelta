@@ -1,4 +1,4 @@
-include ~/OpenDelta/scripts/kern/make/sources.mk
+include ../../scripts/kern/make/sources.mk 
 
 # Variables for freestanding binary files
 BOOT_MAIN = img/boot.bin
