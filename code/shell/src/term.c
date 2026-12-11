@@ -184,11 +184,11 @@ int main(int argc, char * argv[])
         }
 
         else if (strcmp(command, "help") == 0) {
-            system("~/OpenDelta/code/shell/bin/table");
+            system("/usr/bin/dltsh-bin/table");
         }
 
         else if (strcmp(command, "manual") == 0) {
-            system("~/OpenDelta/code/shell/bin/manual");
+            system("/usr/bin/dltsh-bin/manual");
         }
 
         else if (strcmp(command, "clear") == 0) {
@@ -196,16 +196,16 @@ int main(int argc, char * argv[])
         }
 
         else if (strcmp(command, "clocks") == 0) {
-            system("~/OpenDelta/code/shell/bin/clocks");
+            system("/usr/bin/dltsh-bin/clocks");
         }
 
         else if (strcmp(command, "dexide") == 0) {
             clear_screen();
-            system("~/OpenDelta/code/shell/bin/dexide");
+            system("/usr/bin/dltsh-bin/dexide");
         }
 
         else if (strcmp(command, "calcrs") == 0) {
-            system("~/OpenDelta/code/shell/bin/calc");
+            system("/usr/bin/dltsh-bin/calc");
         }
 
         else if (strcmp(command, "exit") == 0) {
