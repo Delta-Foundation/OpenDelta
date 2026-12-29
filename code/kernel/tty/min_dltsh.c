@@ -11,17 +11,267 @@
 #include "./header/min_dltsh.h"
 #include "./header/dexide.h"
 
-#define MCL 255
-#define MAX_ARGS 10
+static char dltsh_history[DLTSH_HISTORY_SIZE][MCL + 1];
+static int dltsh_history_count = 0;
 
-typedef struct {
-    const char * user_name;
-    const char * os_title;
-    const char * host_name;
-    const char * cpu;
-    const char * gpu;
-} UserInfo;
+/*
+* =================================
+*  ЧТЕНИЕ КЛАВИШ CTRL+C и CTRL+D 
+* ================================
+* */
+static void dltsh_history_add(const char * line) {
+    if (line == NULL || line[0] == '\0') {
+        return;
+    }
 
+    if (dltsh_history_count > 0 &&
+        strcmp(dltsh_history[dltsh_history_count - 1], line) == 0) {
+        return;
+    }
+
+    if (dltsh_history_count == DLTSH_HISTORY_SIZE) {
+        for (int i = 1; i < DLTSH_HISTORY_SIZE; i++) {
+            for (int j = 0; j <= MCL; j++) {
+                dltsh_history[i - 1][j] = dltsh_history[i][j];
+            }
+        }
+        dltsh_history_count--;
+    }
+
+    int i = 0;
+    while (line[i] != '\0' && i < MCL) {
+        dltsh_history[dltsh_history_count][i] = line[i];
+        i++;
+    }
+    dltsh_history[dltsh_history_count][i] = '\0';
+    dltsh_history_count++;
+}
+
+static void dltsh_copy_line(char * dst, const char * src, int max) {
+    int i = 0;
+    while (src[i] != '\0' && i + 1 < max) {
+        dst[i] = src[i];
+        i++;
+    }
+    dst[i] = '\0';
+}
+
+static void dltsh_redraw_line(
+    const char * buf,
+    int len,
+    int cursor,
+    int * shown_len,
+    int * shown_cursor
+) {
+    while (*shown_cursor > 0) {
+        console_cursor_left();
+        (*shown_cursor)--;
+    }
+
+    for (int i = 0; i < len; i++) {
+        console_put_char(buf[i]);
+    }
+
+    for (int i = len; i < *shown_len; i++) {
+        console_put_char(' ');
+    }
+
+    int total = (len > *shown_len) ? len : *shown_len;
+    int back = total - cursor;
+    while (back > 0) {
+        console_cursor_left();
+        back--;
+    }
+
+    *shown_len = len;
+    *shown_cursor = cursor;
+}
+
+static int dltsh_readline(char * buf, int max) {
+    int len = 0;
+    int cursor = 0;
+    int shown_len = 0;
+    int shown_cursor = 0;
+    int history_index = dltsh_history_count;
+    char saved[MCL + 1];
+
+    saved[0] = '\0';
+    buf[0] = '\0';
+
+    for (;;) {
+        int c = console_getchar();
+
+        /* Ctrl+C — отменяем текущую строку и возвращаемся к приглашению. */
+        if (c == KEY_CTRL_C) {
+            while (cursor < len) {
+                console_cursor_right();
+                cursor++;
+            }
+            prints("^C\n", WHITE);
+            return -2;
+        }
+
+        /* Ctrl+D — на пустой строке это EOF; в середине строки удаляет символ. */
+        if (c == KEY_CTRL_D) {
+            if (len == 0) {
+                console_put_char('\n');
+                return -1;
+            }
+            if (cursor < len) {
+                for (int i = cursor; i < len - 1; i++) {
+                    buf[i] = buf[i + 1];
+                }
+                len--;
+                buf[len] = '\0';
+                dltsh_redraw_line(buf, len, cursor, &shown_len, &shown_cursor);
+            }
+            continue;
+        }
+
+        if (c == '\n' || c == '\r') {
+            while (cursor < len) {
+                console_cursor_right();
+                cursor++;
+            }
+            console_put_char('\n');
+            buf[len] = '\0';
+            dltsh_history_add(buf);
+            return len;
+        }
+
+        if (c == '\b' || c == 127) {
+            if (cursor > 0) {
+                for (int i = cursor - 1; i < len - 1; i++) {
+                    buf[i] = buf[i + 1];
+                }
+                len--;
+                cursor--;
+                buf[len] = '\0';
+                dltsh_redraw_line(buf, len, cursor, &shown_len, &shown_cursor);
+            }
+            continue;
+        }
+
+        if (c == KEY_ESC) {
+            int c1 = keyboard_getchar();
+            if (c1 != '[') {
+                continue;
+            }
+
+            int c2 = keyboard_getchar();
+            if (c2 < 0) {
+                continue;
+            }
+
+            if (c2 == 'D') { /* стрелка влево */
+                if (cursor > 0) {
+                    cursor--;
+                    shown_cursor--;
+                    console_cursor_left();
+                }
+                continue;
+            }
+
+            if (c2 == 'C') { /* стрелка вправо */
+                if (cursor < len) {
+                    cursor++;
+                    shown_cursor++;
+                    console_cursor_right();
+                }
+                continue;
+            }
+
+            if (c2 == 'A') { /* стрелка вверх — предыдущая команда из истории */
+                if (history_index > 0) {
+                    if (history_index == dltsh_history_count) {
+                        dltsh_copy_line(saved, buf, MCL + 1);
+                    }
+                    history_index--;
+                    dltsh_copy_line(buf, dltsh_history[history_index], max);
+                    len = 0;
+                    while (buf[len] != '\0') {
+                        len++;
+                    }
+                    cursor = len;
+                    dltsh_redraw_line(buf, len, cursor, &shown_len, &shown_cursor);
+                }
+                continue;
+            }
+
+            if (c2 == 'B') { /* стрелка вниз — следующая команда из истории */
+                if (history_index < dltsh_history_count) {
+                    history_index++;
+                    if (history_index == dltsh_history_count) {
+                        dltsh_copy_line(buf, saved, max);
+                    }
+                    else {
+                        dltsh_copy_line(buf, dltsh_history[history_index], max);
+                    }
+                    len = 0;
+                    while (buf[len] != '\0') {
+                        len++;
+                    }
+                    cursor = len;
+                    dltsh_redraw_line(buf, len, cursor, &shown_len, &shown_cursor);
+                }
+                continue;
+            }
+
+            if (c2 == 'H') { /* Home */
+                while (cursor > 0) {
+                    cursor--;
+                    shown_cursor--;
+                    console_cursor_left();
+                }
+                continue;
+            }
+
+            if (c2 == 'F') { /* End */
+                while (cursor < len) {
+                    cursor++;
+                    shown_cursor++;
+                    console_cursor_right();
+                }
+                continue;
+            }
+
+            if (c2 == '3') { /* Delete = ESC [ 3 ~ */
+                int c3 = keyboard_getchar();
+                if (c3 == '~' && cursor < len) {
+                    for (int i = cursor; i < len - 1; i++) {
+                        buf[i] = buf[i + 1];
+                    }
+                    len--;
+                    buf[len] = '\0';
+                    dltsh_redraw_line(buf, len, cursor, &shown_len, &shown_cursor);
+                }
+                continue;
+            }
+
+            continue;
+        }
+
+        if (c >= 32 && c <= 126) {
+            if (len + 1 < max) {
+                for (int i = len; i > cursor; i--) {
+                    buf[i] = buf[i - 1];
+                }
+                buf[cursor] = (char)c;
+                len++;
+                cursor++;
+                buf[len] = '\0';
+                dltsh_redraw_line(buf, len, cursor, &shown_len, &shown_cursor);
+            }
+            continue;
+        }
+    }
+}
+
+/*
+* =============================
+*  СООБЩЕНИЕ ПРИ СТАРТЕ DLTSH 
+* =============================
+* */
 static void welcome_msg(void) {
     prints("._________________________________________.\n", CYAN);
     prints("|                                         |\n", CYAN);
@@ -29,6 +279,11 @@ static void welcome_msg(void) {
     prints("|_________________________________________|\n", CYAN);
 }
 
+/*
+* ===============
+*  КОМАНДЫ
+* ==============
+* */
 static void print_fetch(void) {
     UserInfo user = {
         .user_name = "Root",
@@ -43,7 +298,7 @@ static void print_fetch(void) {
     prints("      /   / /\\             os:          %s\n", CYAN, user.os_title);
     prints("     /   / /  \\            kernel:      dltkernel v0.1.0-a\n", CYAN);
     prints("    /   /  \\   \\           shell:       dltsh (minimal version)\n", CYAN);
-    prints("   /   /    \\   \\          packages:    fpmcp (netu)\n", CYAN);
+    prints("   /   /    \\   \\          packages:    dasbpm (NEMA PAKETNIKA)\n", CYAN);
     prints("  /   /  /\\  \\   \\         terminal:    TTY\n", CYAN);
     prints(" /   /  /  \\  \\   \\        host:        %s\n", CYAN, user.host_name);
     prints("/   /  /    \\  \\   \\       cpu:         %s\n", CYAN, user.cpu);
@@ -147,7 +402,7 @@ static void command_len(int argc, char ** argv) {
 
 static void command_colors(void) {
     prints("Base colors: \n", WHITE);
-    prints("    |######| \n", LGRAY);
+    prints("    |######| \n", DGRAY);
     prints("    |######| \n", RED);
     prints("    |######| \n", GREEN);
     prints("    |######| \n", YELLOW);
@@ -157,7 +412,7 @@ static void command_colors(void) {
     prints("    |######| \n", WHITE);
 
     prints("\n Additional colors: \n", WHITE);
-    prints("    |######| \n", DGRAY);
+    prints("    |######| \n", LGRAY);
     prints("    |######| \n", LRED);
     prints("    |######| \n", LGREEN);
     prints("    |######| \n", YELLOW);
@@ -166,6 +421,9 @@ static void command_colors(void) {
     prints("    |######| \n", LCYAN);
 }
 
+/*
+* ДЛЯ КАЛЬКУЛЯТОРА
+* */
 static int read_double(const char ** pp, double * out) {
     const char * p = *pp;
     double value = 0.0;
@@ -225,85 +483,97 @@ static void command_calc(void) {
     prints("usage: <number> <operation> <number>, e.g. 2 + 2\n", LGRAY);
 
     char line[MCL + 1];
-    prints("matematix > ", WHITE);
+    
+    for (;;) {
+        prints("matematix > ", WHITE);
 
-    int len = console_readline(line, sizeof(line));
-    if (len <= 0) {
-        prints("[ERROR]: [Empty input]\n", RED);
-        return;
-    }
+        int len = console_readline(line, sizeof(line));
+        if (len <= 0) {
+            prints("[ERROR]: [Empty input]\n", RED);
+            return;
+        }
 
-    const char * p = line;
-    double first_num;
-    double second_num;
-    char operation;
+        const char * p = line;
+        double first_num;
+        double second_num;
+        char operation;
 
-    if (!read_double(&p, &first_num)) {
-        prints("[ERROR]: [Wrong first number]\n", RED);
-        return;
-    }
+        if (!read_double(&p, &first_num)) {
+            prints("[ERROR]: [Wrong first number]\n", RED);
+            return;
+        }
 
-    while (*p == ' ' || *p == '\t') {
-        p++;
-    }
+        while (*p == ' ' || *p == '\t') {
+            p++;
+        }
 
-    operation = *p;
-    if (operation == '\0') {
-        prints("[ERROR]: [Wrong symbol of operation]\n", RED);
-        return;
-    }
-    p++;
-
-    if (!read_double(&p, &second_num)) {
-        prints("[ERROR]: [Wrong second number]\n", RED);
-        return;
-    }
-
-    while (*p == ' ' || *p == '\t') {
-        p++;
-    }
-
-    if (*p != '\0') {
-        prints("[ERROR]: [Wrong input]\n", RED);
-        return;
-    }
-
-    double result;
-
-    switch (operation) {
-        case '+':
-            result = first_num + second_num;
-        break;
-
-        case '-':
-            result = first_num - second_num;
-        break;
-
-        case '*':
-            result = first_num * second_num;
-        break;
-
-        case '/':
-            if (second_num == 0.0) {
-                prints("[ERROR]: [Division by zero!]\n", RED);
-                return;
-            }
-
-            result = first_num / second_num;
-        break;
-
-        default:
+        operation = *p;
+        if (operation == '\0') {
             prints("[ERROR]: [Wrong symbol of operation]\n", RED);
             return;
-        break;
-    }
+        }
+        p++;
 
-    prints("[result]: ", GREEN);
-    print_double(result);
-    prints("\n", GREEN);
+        if (!read_double(&p, &second_num)) {
+            prints("[ERROR]: [Wrong second number]\n", RED);
+            return;
+        }
+
+        while (*p == ' ' || *p == '\t') {
+            p++;
+        }   
+
+        if (*p != '\0') {
+            prints("[ERROR]: [Wrong input]\n", RED);
+            return;
+        }
+
+        double result;
+
+        switch (operation) {
+            case '+':
+                result = first_num + second_num;
+            break;
+
+            case '-':
+                result = first_num - second_num;
+            break;
+
+            case '*':
+                result = first_num * second_num;
+            break;
+
+            case '/':
+                if (second_num == 0.0) {
+                    prints("[ERROR]: [Division by zero!]\n", RED);
+                    return;
+                }
+
+                result = first_num / second_num;
+            break;
+
+            case KEY_CTRL_C:
+                break;
+            break;
+
+            default:
+                prints("[ERROR]: [Wrong symbol of operation]\n", RED);
+                return;
+            break;
+        }
+
+        prints("[result]: ", GREEN);
+        print_double(result);
+        prints("\n", GREEN);
+    }
     prints("[CALCULATOR TERMINATED]\n", BLUE);
 }
 
+/*
+* =====================================
+*  ФУНКЦИИ ПОМОЩНИКИ
+* =====================================
+* */
 static void print_help(void) {
     prints("dltsh built-in commands:\n", WHITE);
     prints("  help        show this help\n", LGRAY);
@@ -365,6 +635,11 @@ static int split_args(
     return argc;
 }
 
+/*
+* ===================
+*  ГЛАВНЫЙ МЕХАНИЗМ 
+* ===================
+* */
 void min_dltsh(void) {
     welcome_msg();
     prints("[INFO]: [mode - ROOT]\n", WHITE);
@@ -376,7 +651,15 @@ void min_dltsh(void) {
     for (;;) {
         prints("#> ", WHITE);
 
-        int len = console_readline(line, sizeof(line));
+        /* Используем свой readline, чтобы обрабатывать Ctrl+C/Ctrl+D/стрелки. */
+        int len = dltsh_readline(line, sizeof(line));
+        if (len == -1) {
+            prints("logout\n", CYAN);
+            break;
+        }
+        if (len == -2) {
+            continue;
+        }
         if (len < 0) {
             break;
         }
@@ -386,52 +669,66 @@ void min_dltsh(void) {
             continue;
         }
 
-        if (strcmp(argv[0], "exit") == 0) {
+        if (strcmp(argv[0], "exit") == 0 || strcmp(argv[0], "EXIT") == 0) {
             prints("logout\n", CYAN);
             break;
         }
-        else if (strcmp(argv[0], "help") == 0) {
+        else if (strcmp(argv[0], "help") == 0 || strcmp(argv[0], "HELP") == 0) {
             print_help();
         }
-        else if (strcmp(argv[0], "fetch") == 0) {
+        else if (strcmp(argv[0], "fetch") == 0 || strcmp(argv[0], "FETCH") == 0) {
             print_fetch();
         }
-        else if (strcmp(argv[0], "about") == 0 || strcmp(argv[0], "version") == 0) {
+        else if (
+            strcmp(argv[0], "about") == 0 || 
+            strcmp(argv[0], "version") == 0 ||
+            strcmp(argv[0], "ver") == 0 ||
+            strcmp(argv[0], "ABOUT") == 0 ||
+            strcmp(argv[0], "VERSION") == 0 ||
+            strcmp(argv[0], "VER") == 0) {
             print_about();
         }
-        else if (strcmp(argv[0], "calc") == 0) {
+        else if (strcmp(argv[0], "calc") == 0 || strcmp(argv[0], "CALC") == 0) {
             command_calc();
         }
-        else if (strcmp(argv[0], "colors") == 0) {
+        else if (strcmp(argv[0], "colors") == 0 || strcmp(argv[0], "COLORS") == 0) {
             command_colors();
         }
-        else if (strcmp(argv[0], "echo") == 0) {
+        else if (strcmp(argv[0], "echo") == 0 || strcmp(argv[0], "ECHO") == 0) {
             command_echo(argc, argv);
         }
-        else if (strcmp(argv[0], "dexide") == 0) {
+        else if (strcmp(argv[0], "dexide") == 0 || strcmp(argv[0], "DEXIDE") == 0) {
             dexide_run(argc, argv);
         }
-        else if (strcmp(argv[0], "len") == 0) {
+        else if (strcmp(argv[0], "len") == 0 || strcmp(argv[0], "LEN") == 0) {
             command_len(argc, argv);
         }
-        else if (strcmp(argv[0], "reverse") == 0) {
+        else if (strcmp(argv[0], "reverse") == 0 || strcmp(argv[0], "REVERSE") == 0) {
             command_reverse(argc, argv);
         }
-        else if (strcmp(argv[0], "upper") == 0) {
+        else if (strcmp(argv[0], "upper") == 0 || strcmp(argv[0], "UPPER") == 0) {
             command_upper(argc, argv);
         }
-        else if (strcmp(argv[0], "lower") == 0) {
+        else if (strcmp(argv[0], "lower") == 0 || strcmp(argv[0], "LOWER") == 0) {
             command_lower(argc, argv);
         }
-        else if (strcmp(argv[0], "clear") == 0) {
+        else if (strcmp(argv[0], "clear") == 0 || strcmp(argv[0], "CLEAR") == 0) {
             clear_screen();
         }
-        else if (strcmp(argv[0], "reboot") == 0) {
+        else if (strcmp(argv[0], "reboot") == 0|| 
+            strcmp(argv[0], "restart") == 0 ||
+            strcmp(argv[0], "RESTART") == 0 ||
+            strcmp(argv[0], "REBOOT") == 0) {
             prints("reboot...\n", WHITE);
             delay();
             system_reboot();
         }
-        else if (strcmp(argv[0], "poweroff") == 0 || strcmp(argv[0], "halt") == 0) {
+        else if (strcmp(argv[0], "poweroff") == 0 || 
+            strcmp(argv[0], "halt") == 0 ||
+            strcmp(argv[0], "shutdown") == 0 ||
+            strcmp(argv[0], "POWEROFF") == 0 ||
+            strcmp(argv[0], "HALT") == 0 ||
+            strcmp(argv[0], "SHUTDOWN") == 0) {
             prints("auf wiedersehen!\n", WHITE);
             delay();
             system_poweroff();

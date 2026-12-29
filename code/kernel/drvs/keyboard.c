@@ -9,6 +9,8 @@
 
 static boolean shift_down = FALSE;
 static boolean caps_lock = FALSE;
+static boolean ctrl_down = FALSE;
+static boolean extended_code = FALSE;
 
 static char keyboard_buffer[KEYBOARD_BUFFER_SIZE];
 static volatile int keyboard_head = 0;
@@ -19,7 +21,7 @@ static const char scancode_to_ascii[128] = {
     'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']', '\n', 0,
     'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', '\'', '`', 0,
     '\\', 'z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/', 0,
-    '*', 0, ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    '*', 0, ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     '7', '8', '9', '-', '4', '5', '6', '+', '1', '2', '3', '0', '.'
 };
 
@@ -28,7 +30,7 @@ static const char scancode_to_ascii_shifted[128] = {
     'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '{', '}', '\n', 0,
     'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':', '"', '~', 0,
     '|', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?', 0,
-    '*', 0, ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    '*', 0, ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     '7', '8', '9', '-', '4', '5', '6', '+', '1', '2', '3', '0', '.'
 };
 
@@ -87,10 +89,69 @@ int keyboard_getchar(void) {
     return c;
 }
 
+static void keyboard_push_escape(char final_char) {
+    keyboard_buffer_push(KEY_ESC);
+    keyboard_buffer_push('[');
+    keyboard_buffer_push(final_char);
+}
+
 static void keyboard_process_scancode(void) {
     uint8_t code = inb(KEYBOARD_PORT);
+
+    /* 0xE0 — префикс расширенных клавиш (стрелки, правый Ctrl и т.д.). */
+    if (code == 0xE0) {
+        extended_code = TRUE;
+        return;
+    }
+
     boolean released = (code & 0x80) != 0;
     uint8_t key = code & 0x7F;
+
+    if (extended_code) {
+        extended_code = FALSE;
+
+        if (key == KEY_LCTRL) {
+            ctrl_down = !released;
+            return;
+        }
+
+        if (!released) {
+            switch (key) {
+                case 0x48: /* Up    */
+                    keyboard_push_escape('A');
+                    break;
+                case 0x50: /* Down  */
+                    keyboard_push_escape('B');
+                    break;
+                case 0x4D: /* Right */
+                    keyboard_push_escape('C');
+                    break;
+                case 0x4B: /* Left  */
+                    keyboard_push_escape('D');
+                    break;
+                case 0x47: /* Home  */
+                    keyboard_push_escape('H');
+                    break;
+                case 0x4F: /* End   */
+                    keyboard_push_escape('F');
+                    break;
+                case 0x53: /* Delete: ESC [ 3 ~ */
+                    keyboard_buffer_push(KEY_ESC);
+                    keyboard_buffer_push('[');
+                    keyboard_buffer_push('3');
+                    keyboard_buffer_push('~');
+                    break;
+                default:
+                    break;
+            }
+        }
+        return;
+    }
+
+    if (key == KEY_LCTRL) {
+        ctrl_down = !released;
+        return;
+    }
 
     if (key == KEY_LSHIFT || key == KEY_RSHIFT) {
         shift_down = !released;
@@ -105,6 +166,13 @@ static void keyboard_process_scancode(void) {
     if (!released) {
         char ch = get_ascii_char(key);
         if (ch != 0) {
+            /* Ctrl+<буква> превращаем в управляющий код (Ctrl+C = 3, Ctrl+D = 4). */
+            if (ctrl_down && ch >= 'a' && ch <= 'z') {
+                ch = (char)(ch - 'a' + 1);
+            }
+            else if (ctrl_down && ch >= 'A' && ch <= 'Z') {
+                ch = (char)(ch - 'A' + 1);
+            }
             keyboard_buffer_push(ch);
         }
     }
@@ -196,8 +264,24 @@ int console_readline(char * buf, int max) {
             continue;
         }
 
-        if (c == 27) {
-            /* Escape: clear the current line. */
+        if (c == KEY_ESC) {
+            /*
+             * Если после ESC идёт '[' — это escape-последовательность
+             * (например, ESC [ A для стрелки вверх). Просто пропускаем её,
+             * чтобы '[' и 'A' не попадали в строку.
+             */
+            int next = keyboard_getchar();
+            if (next == '[') {
+                int ch;
+                while ((ch = keyboard_getchar()) >= 0) {
+                    if (ch >= 0x40 && ch <= 0x7E) {
+                        break;
+                    }
+                }
+                continue;
+            }
+
+            /* Одиночный Escape: очищаем текущую строку. */
             while (len > 0) {
                 len--;
                 console_put_char('\b');

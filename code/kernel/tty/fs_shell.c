@@ -359,35 +359,55 @@ boolean fs_shell_execute(
 
     const char * command = argv[0];
 
-    if (strcmp(command, "pwd") == 0) {
+    if (strcmp(command, "pwd") == 0 || strcmp(command, "PWD") == 0) {
         return fs_cmd_pwd(argc, argv);
     }
 
-    if (strcmp(command, "cd") == 0) {
+    if (strcmp(command, "cd") == 0 || strcmp(command, "CD") == 0) {
         return fs_cmd_cd(argc, argv);
     }
 
-    if (strcmp(command, "ls") == 0) {
+    if (strcmp(command, "ls") == 0 || 
+        strcmp(command, "dir") == 0 ||
+        strcmp(command, "LS") == 0 ||
+        strcmp(command, "DIR") == 0) {
         return fs_cmd_ls(argc, argv);
     }
 
-    if (strcmp(command, "cat") == 0) {
+    if (strcmp(command, "cat") == 0 ||
+        strcmp(command, "type") == 0 ||
+        strcmp(command, "TYPE") == 0 ||
+        strcmp(command, "CAT") == 0) {
         return fs_cmd_cat(argc, argv);
     }
 
-    if (strcmp(command, "touch") == 0) {
+    if (strcmp(command, "touch") == 0 ||
+        strcmp(command, "ni") == 0 ||
+        strcmp(command, "nf") == 0 ||
+        strcmp(command, "TOUCH") == 0 ||
+        strcmp(command, "NI") == 0 ||
+        strcmp(command, "NF") == 0) {
         return fs_cmd_touch(argc, argv);
     }
 
-    if (strcmp(command, "mkdir") == 0) {
+    if (strcmp(command, "mkdir") == 0 ||
+        strcmp(command, "md") == 0 ||
+        strcmp(command, "MKDIR") == 0 ||
+        strcmp(command, "MD") == 0) {
         return fs_cmd_mkdir(argc, argv);
     }
 
-    if (strcmp(command, "rmdir") == 0) {
+    if (strcmp(command, "rmdir") == 0 ||
+        strcmp(command, "rd") == 0 ||
+        strcmp(command, "RMDIR") == 0 ||
+        strcmp(command, "RD") == 0) {
         return fs_cmd_rmdir(argc, argv);
     }
 
-    if (strcmp(command, "rmfile") == 0) {
+    if (strcmp(command, "rmfile") == 0 ||
+        strcmp(command, "del") == 0 ||
+        strcmp(command, "RMFILE") == 0 ||
+        strcmp(command, "DEL") == 0) {
         return fs_cmd_rmfile(argc, argv);
     }
 

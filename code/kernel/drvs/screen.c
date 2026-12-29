@@ -2,15 +2,6 @@
 #include "../kernel-lib/screen.h"
 #include "../libc/include/stdbase.h"
 
-/*
- * Simple VGA text console.
- *
- * The old implementation always started printing at (0, 0) and used 30x85
- * dimensions, so every new message overwrote the previous one.  This one
- * keeps track of the real hardware cursor, wraps at column 80 and scrolls
- * the screen when the last line is reached.
- */
-
 static volatile uint16_t * const vga = (volatile uint16_t *) VGA_MEMORY_ADDR;
 
 static int console_row = 0;
@@ -166,6 +157,30 @@ void console_backspace(void) {
     console_put_char('\b');
 }
 
+void console_cursor_left(void) {
+    if (console_col > 0) {
+        console_col--;
+    }
+    else if (console_row > 0) {
+        console_row--;
+        console_col = COLUMNS_IN_LINE - 1;
+    }
+
+    console_update_cursor();
+}
+
+void console_cursor_right(void) {
+    if (console_col + 1 < COLUMNS_IN_LINE) {
+        console_col++;
+    }
+    else if (console_row + 1 < LINES) {
+        console_row++;
+        console_col = 0;
+    }
+
+    console_update_cursor();
+}
+
 void console_write(const char * str) {
     if (str == NULL) {
         return;
@@ -183,7 +198,6 @@ void console_write_colored(const char * str, unsigned int color) {
     console_set_color(old);
 }
 
-/* Compatibility with the old screen API. */
 int print_char(char c, int col, int row, unsigned int color) {
     if (col >= 0 && col < COLUMNS_IN_LINE && row >= 0 && row < LINES) {
         console_col = col;

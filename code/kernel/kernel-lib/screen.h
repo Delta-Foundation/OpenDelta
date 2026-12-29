@@ -23,6 +23,8 @@ void set_cursor_offset(int offset);
 void console_init(void);
 void console_clear(void);
 void console_put_char(char c);
+void console_cursor_left(void);
+void console_cursor_right(void);
 void console_write(const char * str);
 void console_write_colored(const char * str, unsigned int color);
 void console_set_color(unsigned int color);

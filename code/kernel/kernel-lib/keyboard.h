@@ -15,6 +15,11 @@
 #define KEY_LSHIFT 0x2A
 #define KEY_RSHIFT 0x36
 #define KEY_CAPSLOCK 0x3A
+#define KEY_LCTRL   0x1D
+
+#define KEY_CTRL_C  0x03
+#define KEY_CTRL_D  0x04
+#define KEY_ESC     0x1B
 
 void keyboard_install(void);
 

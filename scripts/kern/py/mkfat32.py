@@ -19,7 +19,10 @@ PROC3_CLUSTER = 7
 
 README_DATA = (
     b"OpenDelta FAT32 volume.\n"
-    b"Use: ls, pwd, cd, cat, touch, mkdir, rmdir, rmfile.\n"
+    b"----------------------------------------------------------\n"
+    b"Usage for ls: ls <directory>. Example: ls /\n"
+    b"Usage for pwd: pwd (no args or flags)\n"
+    b"Usage for cat: cat <file name>. Example cat /README.TXT\n"
 )
 
 PROC_FILES = [
