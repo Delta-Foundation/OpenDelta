@@ -10,26 +10,58 @@ SECTORS_PER_CLUSTER = 1
 RESERVED_SECTORS = 32
 FAT_COUNT = 2
 
+CLUSTER_BYTES = SECTORS_PER_CLUSTER * SECTOR
 ROOT_CLUSTER = 2
-README_CLUSTER = 3
-PROC_CLUSTER = 4
-PROC1_CLUSTER = 5
-PROC2_CLUSTER = 6
-PROC3_CLUSTER = 7
 
 README_DATA = (
-    b"OpenDelta FAT32 volume.\n"
-    b"----------------------------------------------------------\n"
-    b"Usage for ls: ls <directory>. Example: ls /\n"
-    b"Usage for pwd: pwd (no args or flags)\n"
-    b"Usage for cat: cat <file name>. Example cat /README.TXT\n"
+    b"|================================================|\n"
+    b"|            OpenDelta FAT32 volume.             |\n"
+    b"|================================================|\n"
+    b"Usage for ls/dir:\n"
+    b"      ls <path> or dir <path>\n"
+    b"      LS <path> or DIR <path>\n"
+    b"----------------------------------------------------------------\n"
+    b"Usage for pwd: \n"
+    b"      pwd (no args or flags)\n"
+    b"      PWD (no args or flags)\n"
+    b"----------------------------------------------------------------\n"
+    b"Usage for cat/type: \n"
+    b"      cat <file name> or type <file name>\n"
+    b"      CAT <file name> or TYPE <file name>\n"
+    b"-----------------------------------------------------------------\n"
+    b"Usage for touch/ni/nf: \n"
+    b"      touch <file name> or ni <file name> or nf <file name>\n"
+    b"      TOUCH <file name> or NI <file name> or NF <file name>\n"
+    b"-----------------------------------------------------------------\n"
 )
 
 PROC_FILES = [
-    (b"PROC1   TXT", PROC1_CLUSTER, b"1: CINIT"),
-    (b"PROC2   TXT", PROC2_CLUSTER, b"2: TTY"),
-    (b"PROC3   TXT", PROC3_CLUSTER, b"3: DLTSH"),
+    (b"PROC1   TXT", b"1: CINIT"),
+    (b"PROC2   TXT", b"2: TTY"),
+    (b"PROC3   TXT", b"3: DLTSH"),
 ]
+
+
+class ClusterAllocator:
+    def __init__(self, first_cluster=2):
+        self.next_cluster = first_cluster
+        self.chains = []
+
+    def allocate_clusters(self, count):
+        if count <= 0:
+            return []
+
+        chain = list(range(self.next_cluster, self.next_cluster + count))
+        self.next_cluster += count
+        self.chains.append(chain)
+        return chain
+
+    def allocate_chain(self, data):
+        count = (len(data) + CLUSTER_BYTES - 1) // CLUSTER_BYTES
+        return self.allocate_clusters(count)
+
+    def used_clusters(self):
+        return sum(len(chain) for chain in self.chains)
 
 
 def partition_size(total_sectors):
@@ -113,13 +145,20 @@ def build_fsinfo(free_clusters, next_free):
     return bytes(sector)
 
 
-def build_fat(fat_sectors):
+def build_fat(fat_sectors, chains):
     fat = bytearray(fat_sectors * SECTOR)
 
-    for cluster, value in enumerate(
-        [0x0FFFFFF8, 0x0FFFFFFF] + [0x0FFFFFFF] * 6
-    ):
-        struct.pack_into("<I", fat, cluster * 4, value)
+    struct.pack_into("<I", fat, 0, 0x0FFFFFF8)
+    struct.pack_into("<I", fat, 4, 0x0FFFFFFF)
+
+    for chain in chains:
+        for index, cluster in enumerate(chain):
+            if index + 1 < len(chain):
+                value = chain[index + 1]
+            else:
+                value = 0x0FFFFFFF
+
+            struct.pack_into("<I", fat, cluster * 4, value)
 
     return bytes(fat)
 
@@ -155,13 +194,22 @@ def build_dot_entry(name, cluster):
 def write_fat32(image, total_sectors):
     fat_sectors, cluster_count = fat_layout(total_sectors)
 
-    free_clusters = cluster_count - 6
-    next_free = 8
+    allocator = ClusterAllocator()
+    root_chain = allocator.allocate_clusters(1)
+    readme_chain = allocator.allocate_chain(README_DATA)
+    proc_chain = allocator.allocate_clusters(1)
+    proc_files = []
+
+    for name, data in PROC_FILES:
+        proc_files.append((name, allocator.allocate_chain(data), data))
+
+    free_clusters = cluster_count - allocator.used_clusters()
+    next_free = allocator.next_cluster
 
     part_offset = PART_START * SECTOR
     boot = build_boot_sector(total_sectors, fat_sectors, 0x4F50454E)
     fsinfo = build_fsinfo(free_clusters, next_free)
-    fat = build_fat(fat_sectors)
+    fat = build_fat(fat_sectors, allocator.chains)
 
     write_at(image, part_offset, boot)
     write_at(image, part_offset + 6 * SECTOR, boot)
@@ -174,32 +222,41 @@ def write_fat32(image, total_sectors):
     write_at(image, fat_offset + fat_sectors * SECTOR, fat)
 
     data_offset = fat_offset + FAT_COUNT * fat_sectors * SECTOR
-    cluster_bytes = SECTORS_PER_CLUSTER * SECTOR
 
     def cluster_offset(cluster):
-        return data_offset + (cluster - 2) * cluster_bytes
+        return data_offset + (cluster - 2) * CLUSTER_BYTES
 
-    for cluster in range(ROOT_CLUSTER, PROC3_CLUSTER + 1):
-        write_at(image, cluster_offset(cluster), b"\x00" * cluster_bytes)
+    def write_chain(chain, data):
+        for index, cluster in enumerate(chain):
+            chunk = data[index * CLUSTER_BYTES:(index + 1) * CLUSTER_BYTES]
+            chunk = chunk.ljust(CLUSTER_BYTES, b"\x00")
+            write_at(image, cluster_offset(cluster), chunk)
 
     root_entries = (
-        build_file_entry(b"README  TXT", README_CLUSTER, README_DATA)
-        + build_directory_entry(b"PROC       ", PROC_CLUSTER)
+        build_file_entry(
+            b"README  TXT",
+            readme_chain[0] if readme_chain else 0,
+            README_DATA,
+        )
+        + build_directory_entry(b"PROC       ", proc_chain[0])
     )
-    write_at(image, cluster_offset(ROOT_CLUSTER), root_entries)
-
-    write_at(image, cluster_offset(README_CLUSTER), README_DATA)
+    write_chain(root_chain, root_entries)
+    write_chain(readme_chain, README_DATA)
 
     proc_entries = (
-        build_dot_entry(b".          ", PROC_CLUSTER)
-        + build_dot_entry(b"..         ", ROOT_CLUSTER)
+        build_dot_entry(b".          ", proc_chain[0])
+        + build_dot_entry(b"..         ", root_chain[0])
     )
-    for name, cluster, data in PROC_FILES:
-        proc_entries += build_file_entry(name, cluster, data)
-    write_at(image, cluster_offset(PROC_CLUSTER), proc_entries)
+    for name, chain, data in proc_files:
+        proc_entries += build_file_entry(
+            name,
+            chain[0] if chain else 0,
+            data,
+        )
+    write_chain(proc_chain, proc_entries)
 
-    for _, cluster, data in PROC_FILES:
-        write_at(image, cluster_offset(cluster), data)
+    for _, chain, data in proc_files:
+        write_chain(chain, data)
 
     return fat_sectors, cluster_count
 

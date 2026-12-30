@@ -5,7 +5,7 @@
 boot_drive:                 db 0
 bios_disk_status:           db 0
 bios_dap_read_packet:       times 16 db 0
-loader_file_num_of_blocks:  equ 5
+loader_file_num_of_blocks:  equ 6
 loader_stage1_stack_top:    equ 0x7c00
 
 loader_stage2_entry:        equ 0x1000

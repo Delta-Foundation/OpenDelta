@@ -228,7 +228,7 @@ static boolean fs_cmd_cat(int argc, char ** argv) {
         return TRUE;
     }
 
-    char buffer[129];
+    char buffer[513];
     uint32_t count;
 
     while ((count = fat_read(file, sizeof(buffer) - 1, buffer)) > 0) {

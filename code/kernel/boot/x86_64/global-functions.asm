@@ -152,10 +152,10 @@ switch_protected_mode:
     mov     si,     str_set_gdt_32
     call    print_rmode
 
-    lgdt    [gdt32_table_pointer]
-
     mov     si,     str_jump_to_32
     call    print_rmode
+
+    lgdt    [gdt32_table_pointer]
 
     mov     eax,    cr0
     or      eax,    (1 << 0)    ; CR.PE

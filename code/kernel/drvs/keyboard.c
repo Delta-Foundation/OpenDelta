@@ -30,7 +30,7 @@ static const char scancode_to_ascii_shifted[128] = {
     'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '{', '}', '\n', 0,
     'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':', '"', '~', 0,
     '|', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?', 0,
-    '*', 0, ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    '*', 0, ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 
     '7', '8', '9', '-', '4', '5', '6', '+', '1', '2', '3', '0', '.'
 };
 
@@ -151,6 +151,9 @@ static void keyboard_process_scancode(void) {
     if (key == KEY_LCTRL) {
         ctrl_down = !released;
         return;
+    }
+    else if (key == 0x9D) {
+        ctrl_down = released;
     }
 
     if (key == KEY_LSHIFT || key == KEY_RSHIFT) {

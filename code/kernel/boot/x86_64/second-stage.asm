@@ -35,6 +35,7 @@ stage2_main:
     call enable_A20 
     call read_kernel_from_disk
     call cpu_supports_64_bit_mode 
+    call video_init
     call switch_protected_mode
 
     jmp global_endless_loop

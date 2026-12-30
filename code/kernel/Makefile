@@ -175,8 +175,8 @@ $(IMG): $(BOOT_MAIN) $(BOOT_STAGE2) $(KERNEL_BIN)
 	fi
 	dd if=/dev/zero of=$@ bs=512 count=$(IMAGE_SECTORS) status=none
 	dd if=$(BOOT_MAIN) of=$@ conv=notrunc bs=512 count=1 status=none
-	dd if=$(BOOT_STAGE2) of=$@ conv=notrunc bs=512 count=5 seek=1 status=none
-	dd if=$(KERNEL_BIN) of=$@ conv=notrunc bs=512 count=$(KERNEL_SECTORS) seek=6
+	dd if=$(BOOT_STAGE2) of=$@ conv=notrunc bs=512 count=6 seek=1 status=none
+	dd if=$(KERNEL_BIN) of=$@ conv=notrunc bs=512 count=$(KERNEL_SECTORS) seek=7
 	python3 ../../scripts/kern/py/mkfat32.py $@
 
 # Running

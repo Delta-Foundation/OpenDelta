@@ -23,7 +23,7 @@ str_e820_loading_error:   db "[DBL ERROR]: BIOS E820 failed to read next memory 
 str_64_bit_not_supported: db "[DBL ERROR]: 64-bit not supported", 13, 10, 0
 
 ; === Memory data and constatns === ;
-loader_file_num_of_blocks:    equ 5 
+loader_file_num_of_blocks:    equ 6 
 
 kernel_file_num_of_blocks:    equ 256
 user_prog_file_num_of_blocks: equ 127

@@ -14,6 +14,26 @@
 #define VGA_MEMORY_ADDR         0xB8000
 #define VGA_DEFAULT_COLOR       0x0F
 
+#define BOOT_VIDEO_INFO_ADDR    0x6000
+#define BOOT_VIDEO_MAGIC        0x4F564944
+
+typedef struct {
+    uint32_t magic;
+    uint32_t mode;
+    uint32_t width;
+    uint32_t height;
+    uint32_t pitch;
+    uint32_t bpp;
+    uint32_t red_pos;
+    uint32_t red_size;
+    uint32_t green_pos;
+    uint32_t green_size;
+    uint32_t blue_pos;
+    uint32_t blue_size;
+    uint32_t framebuffer;
+    uint32_t reserved;
+} boot_video_info_t;
+
 int get_offset(int col, int row);
 int get_offset_row(int offset);
 int get_offset_col(int offset);

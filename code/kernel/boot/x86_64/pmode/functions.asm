@@ -12,7 +12,7 @@
 read_kernel_from_disk:
     pusha
 
-    mov     eax,    6                       ; kernel starts right after stage 2
+    mov     eax,    7                       ; kernel starts right after stage 2
     mov     esi,    kernel_file_num_of_blocks
     mov     ecx,    loader_kernel_start >> 4
     xor     edi,    edi
@@ -51,6 +51,123 @@ memzero:
 
   popa
   ret
+
+; |=============================================================================|
+; | video_init                                                                  |
+; | Set a 1024x768x32 linear framebuffer VBE mode and save its description at   |
+; | BOOT_VIDEO_INFO_ADDR (0x6000). Falls back to legacy 80x25 text mode.        |
+; |                                                                             |
+; | Killed registers:                                                           |
+; |     None (saved by pusha/popa)                                              |
+; |=============================================================================|
+[bits 16]
+video_init:
+    pusha
+    push    ds
+    push    es
+    push    fs
+
+    mov     dword [0x6000], 0x4F564944          ; magic "OVID"
+    mov     dword [0x6000 + 4], 0               ; text mode by default
+
+    xor     ax, ax
+    mov     es, ax
+
+    mov     ax, 0x4F00
+    mov     di, 0x2500
+    int     0x10
+    cmp     ax, 0x004F
+    jne     .fallback
+    cmp     dword [0x2500], 0x41534556          ; "VESA"
+    jne     .fallback
+
+    mov     ax, [0x2500 + 0x0E]
+    mov     [0x6000 + 0x34], ax                 ; temporary mode list offset
+    mov     ax, [0x2500 + 0x10]
+    mov     [0x6000 + 0x36], ax                 ; temporary mode list segment
+
+.scan_mode:
+    mov     si, [0x6000 + 0x34]
+    mov     fs, [0x6000 + 0x36]
+    mov     cx, [fs:si]
+    add     si, 2
+    mov     [0x6000 + 0x34], si
+
+    cmp     cx, 0xFFFF
+    je      .fallback
+    test    cx, cx
+    jz      .scan_mode
+
+    mov     ax, 0x4F01
+    mov     di, 0x2700
+    int     0x10
+    cmp     ax, 0x004F
+    jne     .scan_mode
+
+    mov     ax, [0x2700 + 0x00]
+    and     ax, 0x0091                          ; supported + graphics + LFB
+    cmp     ax, 0x0091
+    jne     .scan_mode
+
+    cmp     word [0x2700 + 0x12], 1024
+    jne     .scan_mode
+    cmp     word [0x2700 + 0x14], 768
+    jne     .scan_mode
+    cmp     byte [0x2700 + 0x19], 32
+    jne     .scan_mode
+
+    mov     bx, cx
+    or      bx, 0x4000                          ; request linear framebuffer
+    mov     ax, 0x4F02
+    int     0x10
+    cmp     ax, 0x004F
+    jne     .fallback
+
+    mov     dword [0x6000], 0x4F564944
+    mov     dword [0x6000 + 4], 1
+    mov     dword [0x6000 + 0x34], 0
+
+    mov     ax, [0x2700 + 0x12]
+    movzx   eax, ax
+    mov     [0x6000 + 0x08], eax
+    mov     ax, [0x2700 + 0x14]
+    movzx   eax, ax
+    mov     [0x6000 + 0x0C], eax
+    mov     ax, [0x2700 + 0x10]
+    movzx   eax, ax
+    mov     [0x6000 + 0x10], eax
+    movzx   eax, byte [0x2700 + 0x19]
+    mov     [0x6000 + 0x14], eax
+
+    movzx   eax, byte [0x2700 + 0x20]           ; red field position
+    mov     [0x6000 + 0x18], eax
+    movzx   eax, byte [0x2700 + 0x1F]           ; red mask size
+    mov     [0x6000 + 0x1C], eax
+    movzx   eax, byte [0x2700 + 0x22]           ; green field position
+    mov     [0x6000 + 0x20], eax
+    movzx   eax, byte [0x2700 + 0x21]           ; green mask size
+    mov     [0x6000 + 0x24], eax
+    movzx   eax, byte [0x2700 + 0x24]           ; blue field position
+    mov     [0x6000 + 0x28], eax
+    movzx   eax, byte [0x2700 + 0x23]           ; blue mask size
+    mov     [0x6000 + 0x2C], eax
+    mov     eax, [0x2700 + 0x28]                ; physical framebuffer
+    mov     [0x6000 + 0x30], eax
+    jmp     .done
+
+.fallback:
+    mov     ax, 0x0003
+    int     0x10
+    mov     dword [0x6000], 0x4F564944
+    mov     dword [0x6000 + 4], 0
+    mov     dword [0x6000 + 0x34], 0
+
+.done:
+    pop     fs
+    pop     es
+    pop     ds
+    popa
+    ret
 
 ; |================================================|
 ; | bios_e820_memory_map                           |
