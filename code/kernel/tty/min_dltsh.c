@@ -273,10 +273,10 @@ static int dltsh_readline(char * buf, int max) {
 * =============================
 * */
 static void welcome_msg(void) {
-    prints("._________________________________________.\n", CYAN);
-    prints("|                                         |\n", CYAN);
-    prints("|  Welcome To the DLTSH(minimal version)  |\n", CYAN);
-    prints("|_________________________________________|\n", CYAN);
+    prints("._________________________________________.\n", LCYAN);
+    prints("|                                         |\n", LCYAN);
+    prints("|  Welcome To the DLTSH(minimal version)  |\n", LCYAN);
+    prints("|_________________________________________|\n", LCYAN);
 }
 
 /*
@@ -293,17 +293,17 @@ static void print_fetch(void) {
         .gpu       = "ventilator 3000"
     };
 
-    prints("        ____               User:        %s\n", CYAN, user.user_name);
-    prints("       /   /               ---------------------------\n", CYAN);
-    prints("      /   / /\\             os:          %s\n", CYAN, user.os_title);
-    prints("     /   / /  \\            kernel:      dltkernel v0.1.0-a\n", CYAN);
-    prints("    /   /  \\   \\           shell:       dltsh (minimal version)\n", CYAN);
-    prints("   /   /    \\   \\          packages:    dasbpm (NEMA PAKETNIKA)\n", CYAN);
-    prints("  /   /  /\\  \\   \\         terminal:    TTY\n", CYAN);
-    prints(" /   /  /  \\  \\   \\        host:        %s\n", CYAN, user.host_name);
-    prints("/   /  /    \\  \\   \\       cpu:         %s\n", CYAN, user.cpu);
-    prints("\\__/  /______\\  \\__/       gpu:         %s\n", CYAN, user.gpu);
-    prints("                           init system: cinit\n", CYAN);
+    prints("        ____               User:        %s\n", LCYAN, user.user_name);
+    prints("       /   /               ---------------------------\n", LCYAN);
+    prints("      /   / /\\             os:          %s\n", LCYAN, user.os_title);
+    prints("     /   / /  \\            kernel:      dltkernel v0.1.0-a\n", LCYAN);
+    prints("    /   /  \\   \\           shell:       dltsh (minimal version)\n", LCYAN);
+    prints("   /   /    \\   \\          packages:    dasbpm (NEMA PAKETNIKA)\n", LCYAN);
+    prints("  /   /  /\\  \\   \\         terminal:    TTY\n", LCYAN);
+    prints(" /   /  /  \\  \\   \\        host:        %s\n", LCYAN, user.host_name);
+    prints("/   /  /    \\  \\   \\       cpu:         %s\n", LCYAN, user.cpu);
+    prints("\\__/  /______\\  \\__/       gpu:         %s\n", LCYAN, user.gpu);
+    prints("                           init system: cinit\n", LCYAN);
 }
 
 static void command_echo(int argc, char ** argv) {

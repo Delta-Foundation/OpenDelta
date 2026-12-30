@@ -37,15 +37,15 @@ int cinit_main() {
     shed_init();
     int pid = process_create(main_worker, main_worker_stack);
 
-    prints("[CINIT INFO]: Starting TTY\n", CYAN);
+    prints("[CINIT INFO]: Starting TTY\n", LCYAN);
     process_create(tty_worker, tty_worker_stack);
     terminal_init();
 
-    prints("[CINIT INFO]: Start minimal dltsh\n", CYAN);
+    prints("[CINIT INFO]: Start minimal dltsh\n", LCYAN);
     process_create(dltsh_worker, dltsh_worker_stack);
     min_dltsh();
 
-    prints("\n[INFO]: shell exited, system halted\n", CYAN);
+    prints("\n[INFO]: shell exited, system halted\n", LCYAN);
 
     __asm__ volatile ("cli");
 

@@ -73,9 +73,9 @@ void kmain(void)
 
     console_init();
 
-    early_kprint("Welcome to the OpenDelta!\n", CYAN);
-    early_kprint("OS: OpenDelta v0.2-a (Via)\n", CYAN);
-    early_kprint("Kernel: dltkernel v0.1.0-a\n", CYAN);
+    early_kprint("Welcome to the OpenDelta!\n", LCYAN);
+    early_kprint("OS: OpenDelta v0.2-a (Via)\n", LCYAN);
+    early_kprint("Kernel: dltkernel v0.1.0-a\n", LCYAN);
 
     early_kprint("[INFO]: Initializing HAL(GDT, IDT, ISR, IRQ)...   \n", WHITE);
     hal_init();
@@ -121,7 +121,7 @@ void kmain(void)
     cinit_main();
     early_kprint("[OK]\n", GREEN);
 
-    early_kprint("[INFO]: System halted!\n", CYAN);
+    early_kprint("[INFO]: System halted!\n", LCYAN);
 
     __asm__ volatile ( "cli" );
 
