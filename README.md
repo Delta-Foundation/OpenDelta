@@ -52,8 +52,8 @@ sudo apt install wget qemu-system-x86 qemu-img qemu-base qemu-desktop
 
 ### Качаем файл и заупскаем:
 ``` 
-wget https://github.com/Delta-Foundation/OpenDelta/releases/download/OpenDelta-UNIX-v0.2-a/OpenDelta-v0.2-a.img
-qemu-system-x86_64 -drive format=raw,file=OpenDelta-v0.2-a.img,media=disk,if=ide -d int,pcall,cpu_reset
+wget https://github.com/Delta-Foundation/OpenDelta/releases/download/OpenDelta-UNIX-v0.2.1-a/OpenDelta-v0.2.1-a.img
+qemu-system-x86_64 -drive format=raw,file=OpenDelta-v0.2.1-a.img,media=disk,if=ide -d int,pcall,cpu_reset
 ```
 
 ## Сборка из исходников. 
