@@ -13,7 +13,7 @@
 ------------------------------------------------------------------
 
 # На что способна дельта сейчас (на первом скрине будет АГ).
-![mian](./doc/assets/min-dltsh-main.png)
+![mian](./doc/assets/scrennn.png)
 ![relu](./doc/assets/reverse-echo-lower-upper.png)
 ![aae](./doc/assets/about-and-exit.png)
 ![fat32](./doc/assets/fat32-delta-commands.png)
