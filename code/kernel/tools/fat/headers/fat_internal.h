@@ -13,6 +13,10 @@
 
 #define FAT_ROOT_PARENT         0
 
+#define FAT_ENTRY_SIZE      32
+#define FAT_ENTRIES_PER_SEC (FAT_SECTOR_SIZE / FAT_ENTRY_SIZE)
+#define FAT_DATE_1980       ((1 << 5) | 1)
+
 #pragma pack(push, 1)
 
 typedef struct {
@@ -79,6 +83,14 @@ typedef struct {
 
     fat_file_t handles[FAT_MAX_HANDLES];
 } fat_state_t;
+
+typedef struct {
+    const uint8_t * short_name;
+    fat_dir_entry_t * entry;
+    uint32_t lba;
+    uint32_t offset;
+    boolean found;
+} fat_find_context_t;
 
 fat_state_t * fat_get_state(void);
 

@@ -6,7 +6,7 @@ static uint32_t fat_min_u32(uint32_t a, uint32_t b) {
     return a < b ? a : b;
 }
 
-fat_file_t * fat_open(const char * path) {
+fat_file_t * fat_open(const char * path, ...) {
     fat_state_t * state = fat_get_state();
 
     if (!state->mounted) {

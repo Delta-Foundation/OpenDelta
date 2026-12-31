@@ -2,10 +2,6 @@
 #include "../../mem/header/memory.h"
 #include "../../libc/include/string.h"
 
-#define FAT_ENTRY_SIZE      32
-#define FAT_ENTRIES_PER_SEC (FAT_SECTOR_SIZE / FAT_ENTRY_SIZE)
-#define FAT_DATE_1980       ((1 << 5) | 1)
-
 static char fat_upper(char c) {
     if (c >= 'a' && c <= 'z') {
         return (char)(c - 'a' + 'A');
@@ -138,14 +134,6 @@ boolean fat_dir_walk(
 
     return TRUE;
 }
-
-typedef struct {
-    const uint8_t * short_name;
-    fat_dir_entry_t * entry;
-    uint32_t lba;
-    uint32_t offset;
-    boolean found;
-} fat_find_context_t;
 
 static boolean fat_find_visit(
     fat_dir_entry_t * entry,
@@ -591,7 +579,7 @@ static boolean fat_dir_is_empty(uint32_t cluster) {
     return context.empty;
 }
 
-boolean fat_create_file(const char * path) {
+boolean fat_create_file(const char * path, ...) {
     fat_state_t * state = fat_get_state();
     char parent[FAT_MAX_PATH];
     char name[FAT_MAX_PATH];

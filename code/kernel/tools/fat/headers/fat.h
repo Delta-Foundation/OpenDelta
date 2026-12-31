@@ -72,13 +72,13 @@ boolean fat_list_dir(
 );
 
 /* Mutations. */
-boolean fat_create_file(const char * path);
+boolean fat_create_file(const char * path, ...);
 boolean fat_create_dir(const char * path);
 boolean fat_delete_file(const char * path);
 boolean fat_delete_dir(const char * path);
 
 /* File access. */
-fat_file_t * fat_open(const char * path);
+fat_file_t * fat_open(const char * path, ...);
 
 uint32_t fat_read(
     fat_file_t * file,

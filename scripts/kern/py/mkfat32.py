@@ -14,25 +14,42 @@ CLUSTER_BYTES = SECTORS_PER_CLUSTER * SECTOR
 ROOT_CLUSTER = 2
 
 README_DATA = (
+    b"|==================================================================|\n"
+    b"|                      OpenDelta FAT32 volume.                     |\n"
+    b"|==================================================================|\n"
+    b"| Usage for ls/dir:                                                |\n"
+    b"|     ls <path> or dir <path>                                      |\n"
+    b"|     LS <path> or DIR <path>                                      |\n"
+    b"| NO FLAGS                                                         |\n"
+    b"|------------------------------------------------------------------|\n"
+    b"| Usage for pwd:                                                   |\n"
+    b"|     pwd or PWD                                                   |\n"
+    b"| NO ARGUMENTS AND NO FLAGS                                        |\n"
+    b"|------------------------------------------------------------------|\n"
+    b"| Usage for cat/type:                                              |\n"
+    b"|     cat <file name> or type <file name>                          |\n"
+    b"|     CAT <file name> or TYPE <file name>                          |\n"
+    b"| NO FLAGS                                                         |\n"
+    b"|------------------------------------------------------------------|\n"
+    b"| Usage for touch/ni/nf:                                           |\n"
+    b"|     touch <file name> or ni <file name> or nf <file name>        |\n"
+    b"|     TOUCH <file name> or NI <file name> or NF <file name>        |\n"
+    b"| NO FLAGS                                                         |\n"
+    b"|------------------------------------------------------------------|\n"
+)
+
+_README_DATA = (
     b"|================================================|\n"
-    b"|            OpenDelta FAT32 volume.             |\n"
+    b"|          OpenDelta base commands usage.        |\n"
     b"|================================================|\n"
-    b"Usage for ls/dir:\n"
-    b"      ls <path> or dir <path>\n"
-    b"      LS <path> or DIR <path>\n"
-    b"----------------------------------------------------------------\n"
-    b"Usage for pwd: \n"
-    b"      pwd (no args or flags)\n"
-    b"      PWD (no args or flags)\n"
-    b"----------------------------------------------------------------\n"
-    b"Usage for cat/type: \n"
-    b"      cat <file name> or type <file name>\n"
-    b"      CAT <file name> or TYPE <file name>\n"
-    b"-----------------------------------------------------------------\n"
-    b"Usage for touch/ni/nf: \n"
-    b"      touch <file name> or ni <file name> or nf <file name>\n"
-    b"      TOUCH <file name> or NI <file name> or NF <file name>\n"
-    b"-----------------------------------------------------------------\n"
+    b"| Editor: dexide. not nano, not vim, not less.   |\n"
+    b"|------------------------------------------------|\n"
+    b"| Fetch: just `fetch`                            |\n"
+    b"|------------------------------------------------|\n"
+    b"| Commands can be typed in all caps,             |\n"
+    b"|   and you can also use their DOS equivalents.  |\n"
+    b"|------------------------------------------------|\n"
+    b"| |"
 )
 
 PROC_FILES = [
@@ -40,7 +57,6 @@ PROC_FILES = [
     (b"PROC2   TXT", b"2: TTY"),
     (b"PROC3   TXT", b"3: DLTSH"),
 ]
-
 
 class ClusterAllocator:
     def __init__(self, first_cluster=2):

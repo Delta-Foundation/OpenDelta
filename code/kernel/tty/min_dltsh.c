@@ -16,7 +16,7 @@ static int dltsh_history_count = 0;
 
 /*
 * =================================
-*  ЧТЕНИЕ КЛАВИШ CTRL+C и CTRL+D 
+*  ЧТЕНИЕ КЛАВИШ CTRL+C и CTRL+D
 * ================================
 * */
 static void dltsh_history_add(const char * line) {
@@ -269,7 +269,7 @@ static int dltsh_readline(char * buf, int max) {
 
 /*
 * =============================
-*  СООБЩЕНИЕ ПРИ СТАРТЕ DLTSH 
+*  СООБЩЕНИЕ ПРИ СТАРТЕ DLTSH
 * =============================
 * */
 static void welcome_msg(void) {
@@ -314,6 +314,32 @@ static void command_echo(int argc, char ** argv) {
         prints(argv[i], WHITE);
     }
     prints("\n", WHITE);
+}
+// ДЛЯ КОМАНДЫ crtproc
+static void new_process_worker(void) {
+    prints("NEW PROCESS CREATED", LGREEN);
+
+    for (;;) {
+        __asm__ __volatile__ ( "hlt" );
+    }
+}
+
+static void command_create_process(int argc, char ** argv) {
+    for (int i = 1; i < argc; i++) {
+        if (i > 1) {
+            prints("[ERROR]: [The name for the process must be a single word]\n", LRED);
+            continue;
+        }
+
+        int pid_for_new_proc = 3;
+        const char * new_proc_file_name = "/PROC/NPROC.TXT";
+
+        static uint8_t new_process_worker_stack[4096] __attribute__((aligned(16)));
+        process_create(new_process_worker, new_process_worker_stack);
+
+        fat_create_file(new_proc_file_name);
+        fat_write_file(new_proc_file_name, "NEW PROCESS", 4096);
+    }
 }
 
 static void command_upper(int argc, char ** argv) {
@@ -483,7 +509,7 @@ static void command_calc(void) {
     prints("usage: <number> <operation> <number>, e.g. 2 + 2\n", LGRAY);
 
     char line[MCL + 1];
-    
+
     for (;;) {
         prints("matematix > ", WHITE);
 
@@ -521,14 +547,14 @@ static void command_calc(void) {
 
         while (*p == ' ' || *p == '\t') {
             p++;
-        }   
+        }
 
         if (*p != '\0') {
             prints("[ERROR]: [Wrong input]\n", RED);
             return;
         }
 
-        double result;
+        double result = 0.0;
 
         switch (operation) {
             case '+':
@@ -637,7 +663,7 @@ static int split_args(
 
 /*
 * ===================
-*  ГЛАВНЫЙ МЕХАНИЗМ 
+*  ГЛАВНЫЙ МЕХАНИЗМ
 * ===================
 * */
 void min_dltsh(void) {
@@ -679,8 +705,11 @@ void min_dltsh(void) {
         else if (strcmp(argv[0], "fetch") == 0 || strcmp(argv[0], "FETCH") == 0) {
             print_fetch();
         }
+        else if (strcmp(argv[0], "crtproc") == 0 || strcmp(argv[0], "CRTPROC") == 0 ){
+            command_create_process(argc, argv);
+        }
         else if (
-            strcmp(argv[0], "about") == 0 || 
+            strcmp(argv[0], "about") == 0 ||
             strcmp(argv[0], "version") == 0 ||
             strcmp(argv[0], "ver") == 0 ||
             strcmp(argv[0], "ABOUT") == 0 ||
@@ -715,7 +744,7 @@ void min_dltsh(void) {
         else if (strcmp(argv[0], "clear") == 0 || strcmp(argv[0], "CLEAR") == 0) {
             clear_screen();
         }
-        else if (strcmp(argv[0], "reboot") == 0|| 
+        else if (strcmp(argv[0], "reboot") == 0||
             strcmp(argv[0], "restart") == 0 ||
             strcmp(argv[0], "RESTART") == 0 ||
             strcmp(argv[0], "REBOOT") == 0) {
@@ -723,7 +752,7 @@ void min_dltsh(void) {
             delay();
             system_reboot();
         }
-        else if (strcmp(argv[0], "poweroff") == 0 || 
+        else if (strcmp(argv[0], "poweroff") == 0 ||
             strcmp(argv[0], "halt") == 0 ||
             strcmp(argv[0], "shutdown") == 0 ||
             strcmp(argv[0], "POWEROFF") == 0 ||
